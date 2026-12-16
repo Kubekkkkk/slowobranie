@@ -89,6 +89,8 @@ label.f{display:grid;gap:6px;font-weight:600}
 #msg.bad{color:#ffc2b5}
 #msg button{font-size:15px}
 .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#quit{border-color:#e98a86;color:#ffd0c9}#dzw{min-height:44px;background:none;border:0;padding:0 4px;text-decoration:underline}.acts:has(#hint:not([hidden])){grid-template-columns:1fr 1fr}
+#stara{background:var(--tile);color:var(--tink);border-radius:12px;padding:16px;display:grid;gap:12px}#setup #stara p{color:var(--tink);font-weight:600}#stara div{display:grid;grid-template-columns:1fr 1fr;gap:8px}#stara button{background:#fff;border-color:#d9b9bf}#stara .go{background:var(--acc);font-size:16px;min-height:44px}#setup.inv>#stara{order:0}
 .acts .go{grid-column:1/-1;font-size:19px;min-height:54px}
 #log{flex:1 1 130px;min-height:130px;max-height:100%;height:0;overflow-y:auto;list-style:none;margin:0;padding:4px 14px;background:var(--deep);border-radius:12px;font-size:15px}
 #log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid #5a1934}
@@ -116,6 +118,7 @@ header #tura{flex:1;margin:0}header #tura span{display:none}header #tura b{font-
 <aside id="side">
   <header><h1>Literki</h1><button id="help">Zasady</button></header>
   <section id="setup">
+    <div id="stara" hidden><p id="stt"></p><div><button id="stz">Zakończ tę grę</button><button class="go" id="stw">Wróć do gry</button></div></div>
     <p id="lead">Układajcie słowa na wspólnej planszy.</p>
     <div class="tabs"><button id="tn" aria-pressed="true">Online</button><button id="tl" aria-pressed="false">Jeden komputer</button></div>
     <div id="net"><label class="f" for="imie">Twoje imię<input type="text" id="imie" maxlength="16" autocomplete="nickname"></label>
@@ -138,10 +141,10 @@ header #tura{flex:1;margin:0}header #tura span{display:none}header #tura b{font-
     <div id="scores"></div>
     <div id="info"><span id="bagn"></span><span id="clock"></span></div>
     <p id="msg" role="status" aria-live="polite"></p>
-    <div class="acts"><button class="go" id="ok">Zatwierdź słowo</button><button id="swap">Wymień</button><button id="pass">Pasuj</button><button id="hint">Podpowiedz</button></div>
+    <div class="acts"><button class="go" id="ok">Zatwierdź słowo</button><button id="swap">Wymień</button><button id="pass">Pasuj</button><button id="hint">Podpowiedz</button><button id="quit">Zakończ grę</button></div>
     <ol id="log" aria-label="Przebieg partii"></ol>
     <form id="chk"><input type="text" id="chkw" maxlength="15" placeholder="Sprawdź słowo" aria-label="Sprawdź słowo w słowniku" autocomplete="off"><button>Sprawdź</button><p id="chkr" hidden></p></form>
-    <p class="key">2L i 3L mnożą literę, 2S i 3S całe słowo. <button id="quit" style="min-height:44px;background:none;border:0;padding:0 4px;text-decoration:underline">Zakończ partię</button></p>
+    <p class="key">2L i 3L mnożą literę, 2S i 3S całe słowo. <button id="dzw" aria-pressed="true">Dźwięk włączony</button></p>
   </section>
 </aside>
 </div>
@@ -287,14 +290,14 @@ function panel(){
   const tx=S.over?'<b>Koniec partii</b>':`<b>${ty(S.turn)?'Twoja kolej, układasz!':'Układa '+esc(me().n)}</b>${nx!==S.turn?`<span>potem ${ty(nx)?'Ty':esc(S.pl[nx].n)}</span>`:''}`;if(tb.dataset.t!==tx){tb.dataset.t=tx;tb.innerHTML=tx}
   const m=mine();for(const id of ['ok','swap','pass','hint','shuf','recall'])$('#'+id).disabled=!m;
   $('#ok').disabled=!m||!P.length;$('#recall').disabled=!m||!P.length;$('#swap').disabled=!m||S.bag.length<7;
-  $('#hint').hidden=humans()>1;$('#chk').hidden=S.mode!=='auto';$('#quit').hidden=S.over&&!S.net;$('#quit').textContent=S.net?'Opuść partię':'Zakończ partię';if(S.net&&!S.over)$('#shuf').disabled=false}
+  $('#hint').hidden=humans()>1;$('#chk').hidden=S.mode!=='auto';$('#quit').hidden=S.over;if(S.net&&!S.over)$('#shuf').disabled=false}
 function say(h,bad){const e=$('#msg');e.className=bad?'bad':'';e.innerHTML=h}
 function preview(){
   if(!mine())return;if(!P.length){turnMsg();return}
   const r=G.score(S.L,S.B,P);if(r.err)return say(esc(r.err));
   say(`${r.words.map(w=>esc(w.w.toLocaleUpperCase('pl'))).join(', ')}: ${r.total} ${slova(r.total)}${r.bonus?', w tym 50 za siedem liter':''}`)}
 function turnMsg(){
-  if(S.over)return say(`Partia zakończona. <button id="again" class="go">${S.net?'Rewanż':'Nowa partia'}</button>`);
+  if(S.over)return say(`Partia zakończona. <button id="again" class="go">${S.net?'Rewanż':'Nowa partia'}</button>${S.net?' <button id="nowag">Nowa gra</button>':''}`);
   if(S.net&&!shown)return say(NET.busy?'Wysyłam ruch…':`Teraz gra ${esc(me().n)}.${NET.slow?' Długo nic się nie dzieje. <button id="kick">Pomiń kolejkę</button>':''}`);
   if(me().t)return say(`${esc(me().n)} myśli…`);
   if(!shown)return say(`Teraz gra ${esc(me().n)}. <button class="go" id="show">Odsłoń moje litery</button>`);
@@ -311,7 +314,7 @@ function begin(){
   turn()}
 function turn(){
   clearInterval(tick);P=[];sel=cur=null;slots=me().r.slice();$('#clock').textContent='';
-  shown=!me().t&&humans()===1;save();draw();turnMsg();
+  shown=!me().t&&humans()===1;if(shown&&S.log.length>1&&!S.over)gong();save();draw();turnMsg();
   if(S.over)return;
   if(me().t){const s=S,t=S.turn;setTimeout(()=>{if(S===s&&S.turn===t&&!S.over)botMove()},900)}else if(shown)clock()}
 function clock(){if(!S.lim)return;left=S.lim;const f=()=>{$('#clock').textContent=`Czas: ${left/60|0}:${String(left%60).padStart(2,'0')}`;if(left--<=0){clearInterval(tick);if(dlg.open)dlg.close();note(me(),'koniec czasu, strata kolejki');S.idle++;next()}};f();clearInterval(tick);tick=setInterval(f,1000)}
@@ -342,8 +345,8 @@ function finish(out){
   P=[];save();draw();turnMsg();results()}
 function results(){
   const o=S.pl.slice().sort((a,b)=>b.s-a.s),tie=o[1]&&o[0].s===o[1].s,b=S.pl.filter(p=>p.best).sort((x,y)=>y.best.s-x.best.s)[0];
-  open(`<h2>${tie?'Remis!':`Wygrywa ${esc(o[0].n)}`}</h2><ol class="rank">${o.map(p=>`<li><span>${esc(p.n)}</span><span>${p.s}</span></li>`).join('')}</ol>${b?`<p>Najlepszy ruch: ${esc(b.best.w.toLocaleUpperCase('pl'))} za ${b.best.s} ${slova(b.best.s)} (${esc(b.n)}).</p>`:''}<div class="end"><button data-x>Obejrzyj planszę</button><button class="go" id="re">Rewanż</button></div>`);
-  $('#re').onclick=()=>{dlg.close();again()}}
+  open(`<h2>${tie?'Remis!':`Wygrywa ${esc(o[0].n)}`}</h2><ol class="rank">${o.map(p=>`<li><span>${esc(p.n)}</span><span>${p.s}</span></li>`).join('')}</ol>${b?`<p>Najlepszy ruch: ${esc(b.best.w.toLocaleUpperCase('pl'))} za ${b.best.s} ${slova(b.best.s)} (${esc(b.n)}).</p>`:''}<div class="end"><button data-x>Obejrzyj planszę</button>${S.net?'<button id="nowa">Nowa gra</button>':''}<button class="go" id="re">Rewanż</button></div>`);
+  $('#re').onclick=()=>{dlg.close();again()};if(S.net)$('#nowa').onclick=()=>{dlg.close();leaveNet()}}
 const again=()=>S.net?act('sl_start',{},1):begin();
 function submit(force){
   if(!mine()||!P.length)return;const r=G.score(S.L,S.B,P);if(r.err)return say(esc(r.err),1);
@@ -370,7 +373,11 @@ function type(c){
   if(!cur)return say('Najpierw kliknij pole, od którego zaczyna się słowo.');const l=G.IX[c];let i=slots.indexOf(l);if(i<0)i=slots.indexOf(BL);if(i<0)return;
   if(P.some(t=>t.p===cur.p))return;const p=cur.p;if(!place(i,p,l))return;const n=step(p,cur.d,1);cur=n==null?null:{p:n,d:cur.d};board()}
 let ac;const snd=()=>{try{ac=ac||new AudioContext();return ac}catch(e){}};
-function click(){const a=ac;if(!a)return;const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(420,a.currentTime);o.frequency.exponentialRampToValueAtTime(140,a.currentTime+.05);g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.07);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.08)}
+let glos=true;try{glos=localStorage.getItem('slowobranie-dzwiek')!=='0'}catch(e){}
+const dzw=()=>{$('#dzw').textContent=glos?'Dźwięk włączony':'Dźwięk wyłączony';$('#dzw').setAttribute('aria-pressed',glos)};dzw();
+$('#dzw').onclick=()=>{glos=!glos;try{localStorage.setItem('slowobranie-dzwiek',glos?'1':'0')}catch(e){}dzw();snd();if(glos)gong()};
+function gong(){const a=ac;window.__gong=(window.__gong||0)+1;if(!a||!glos)return;if(a.state==='suspended')a.resume();[[659,0],[880,.16],[1175,.32]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+d;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.52)})}
+function click(){const a=ac;if(!a||!glos)return;const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(420,a.currentTime);o.frequency.exponentialRampToValueAtTime(140,a.currentTime+.05);g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.07);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.08)}
 
 addEventListener('pointerdown',e=>{snd();if(!mine()||dlg.open||e.button)return;
   const s=e.target.closest('.slot[data-i]'),q=e.target.closest('.q');
@@ -391,7 +398,7 @@ $('#board').onclick=e=>{const q=e.target.closest('.q');if(!q||!mine()||skip)retu
   if(P.some(t=>t.p===p)){lift(p);cur={p,d:cur?cur.d:1};return board()}if(S.L[p]>=0)return;
   if(sel!=null)return void place(sel,p);cur=cur&&cur.p===p?(cur.d===1?{p,d:15}:null):{p,d:cur?cur.d:1};board()};
 $('#rack').onclick=e=>{const s=e.target.closest('.slot[data-i]');if(!s||!mine()||skip)return;const i=+s.dataset.i;sel=sel===i?null:i;cur=null;hand();board()};
-addEventListener('keydown',e=>{if(!mine()||dlg.open||/INPUT|SELECT/.test(e.target.tagName)||e.metaKey||(e.ctrlKey&&!e.altKey))return;const c=e.key.toLocaleLowerCase('pl');
+addEventListener('keydown',e=>{snd();if(!mine()||dlg.open||/INPUT|SELECT/.test(e.target.tagName)||e.metaKey||(e.ctrlKey&&!e.altKey))return;const c=e.key.toLocaleLowerCase('pl');
   if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();submit()}
   else if(e.key==='Escape'){recall();cur=null;board()}
   else if(e.key==='Backspace'&&P.length){e.preventDefault();const p=P[P.length-1].p;lift(p);cur={p,d:cur?cur.d:1};board()}
@@ -400,6 +407,7 @@ addEventListener('keydown',e=>{if(!mine()||dlg.open||/INPUT|SELECT/.test(e.targe
 
 $('#msg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='show'){shown=true;draw();turnMsg();clock()}
+  if(b.id==='nowag')return void leaveNet();
   if(b.id==='kick')return void act('sl_pomin');
   if(b.id==='again'&&S.net)return void again();
   if(b.id==='again'){S=null;P=[];draw();setup()}
@@ -409,9 +417,12 @@ $('#msg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 $('#ok').onclick=()=>submit();$('#recall').onclick=recall;
 $('#shuf').onclick=()=>{const f=slots.map((l,i)=>l!=null?i:-1).filter(i=>i>=0),v=G.mix(f.map(i=>slots[i]));f.forEach((i,k)=>slots[i]=v[k]);sel=null;hand()};
 $('#hint').onclick=()=>{recall();const m=G.moves(S.L,S.B,me().r,S.bag.length).best;if(!m)return say('Nie widzę żadnego ruchu. Wymień litery albo spasuj.');for(const t of m.P){const i=slots.indexOf(t.b?BL:t.l);P.push({...t,i});slots[i]=null}cur=null;draw()};
+function endAsk(){const h=S.pl.findIndex(p=>!p.out),ja=h===NET.me;
+  open(`<h2>Zakończyć grę?</h2><p>${ja?'Możesz zakończyć ją dla wszystkich i podliczyć punkty albo tylko wyjść, a reszta zagra dalej.':`Wyjdziesz z gry, a reszta zagra dalej. Dla wszystkich może ją zakończyć ${esc(S.pl[h].n)}.`}</p><div class="end"><button data-x>Anuluj</button><button ${ja?'':'class="go"'} id="sam">${ja?'Wychodzę tylko ja':'Wychodzę'}</button>${ja?'<button class="go" id="wsz">Zakończ dla wszystkich</button>':''}</div>`);
+  $('#sam').onclick=()=>{dlg.close();leaveNet()};if(ja)$('#wsz').onclick=()=>{dlg.close();act('sl_zakoncz',{},1)}}
 const ask=(h,t,y,f)=>{open(`<h2>${h}</h2><p>${t}</p><div class="end"><button data-x>Anuluj</button><button class="go" id="yes">${y}</button></div>`);$('#yes').onclick=()=>{dlg.close();f()}};
 $('#pass').onclick=()=>ask('Pasujesz?','Tracisz kolejkę. Partia kończy się, gdy wszyscy spasują dwa razy z rzędu.','Pasuję',()=>{if(!mine())return;recall();if(S.net)return act('sl_pas');note(me(),'pasuje');S.idle++;S.last=null;next()});
-$('#quit').onclick=()=>S.net?ask('Opuścić partię?','Nie wrócisz już do tej partii. Pozostali mogą grać dalej.','Opuść',leaveNet):ask('Zakończyć partię?','Punkty za litery, które zostały, odejmiemy od wyniku.','Zakończ',()=>{if(S&&!S.over)finish(null)});
+$('#quit').onclick=()=>S.net?endAsk():ask('Zakończyć grę?','Punkty za litery, które zostały, odejmiemy od wyniku.','Zakończ',()=>{if(S&&!S.over)finish(null)});
 $('#swap').onclick=()=>{recall();const r=me().r,o=new Set();open(`<h2>Które litery wymieniasz?</h2><p>Wymiana zajmuje całą kolejkę.</p><div class="pick">${r.map((l,i)=>`<button data-i="${i}" aria-pressed="false" aria-label="${up(l)||'blank'}">${tile(l)}</button>`).join('')}</div><div class="end"><button data-x>Anuluj</button><button class="go" id="yes" disabled>Wymień</button></div>`);
   dlg.querySelector('.pick').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;o.has(i)?o.delete(i):o.add(i);b.setAttribute('aria-pressed',o.has(i));$('#yes').disabled=!o.size;$('#yes').textContent=o.size?`Wymień (${o.size})`:'Wymień'};
   $('#yes').onclick=()=>{dlg.close();if(mine())change([...o])}};
@@ -441,8 +452,8 @@ async function enter(f,a){nerr('');const n=$('#imie').value.trim();if(!n){nerr('
   try{localStorage.setItem('slowobranie-imie',n)}catch(e){}$('#start').disabled=$('#jb').disabled=true;
   try{connect(await rpc(f,{p_imie:n,...a}))}catch(e){nerr(e.message)}finally{if(!NET)setup()}}
 $('#join').onsubmit=e=>{e.preventDefault();const k=$('#kto').value.trim().toUpperCase();if(k.length!==5)return nerr('Kod ma 5 znaków.');enter('sl_dolacz',{p_kod:k})};
-function connect(c){NET={kod:c.kod,token:c.token,ver:0,me:-1,busy:false,slow:false,t:0};try{localStorage.setItem(MEM,JSON.stringify(c));history.replaceState(null,'','?partia='+c.kod)}catch(e){}poll()}
-function drop(msg){$('#setup').classList.remove('inv');$('#lead').textContent='Układajcie słowa na wspólnej planszy.';if(NET)clearTimeout(NET.t);NET=null;S=null;P=[];clearInterval(tick);try{localStorage.removeItem(MEM);history.replaceState(null,'',location.pathname)}catch(e){}if(dlg.open)dlg.close();document.title='Literki';draw();setup();nerr(msg||'')}
+function connect(c){$('#stara').hidden=true;NET={kod:c.kod,token:c.token,ver:0,me:-1,busy:false,slow:false,t:0};try{localStorage.setItem(MEM,JSON.stringify(c));history.replaceState(null,'','?partia='+c.kod)}catch(e){}poll()}
+function drop(msg){$('#stara').hidden=true;$('#setup').classList.remove('inv');$('#lead').textContent='Układajcie słowa na wspólnej planszy.';if(NET)clearTimeout(NET.t);NET=null;S=null;P=[];clearInterval(tick);try{localStorage.removeItem(MEM);history.replaceState(null,'',location.pathname)}catch(e){}if(dlg.open)dlg.close();document.title='Literki';draw();setup();nerr(msg||'')}
 async function leaveNet(){const n=NET;try{await rpc('sl_wyjdz',{p_kod:n.kod,p_token:n.token})}catch(e){if(e.net)return S?say(esc(e.message),1):nerr(e.message)}drop()}
 async function sync(n){const s=await rpc('sl_stan',{p_kod:n.kod,p_token:n.token,p_ver:n.ver});if(NET===n&&s&&s.ver>n.ver)apply(s)}
 async function poll(){const n=NET;if(!n)return;clearTimeout(n.t);
@@ -461,7 +472,7 @@ function apply(s){
   if(!old||!old.net)keep=[];keep=keep.map(l=>{const i=l==null?-1:rest.indexOf(l);return i<0?null:rest.splice(i,1)[0]});for(let i=0;i<keep.length&&rest.length;i++)if(keep[i]==null)keep[i]=rest.shift();slots=keep.concat(rest).filter(l=>l!=null);
   if(dlg.open)dlg.close();P=[];sel=cur=null;
   S={net:true,pl:s.gracze.map((p,i)=>({n:p.n,t:0,s:p.s,out:p.out,best:p.best,r:i===s.ja?s.stojak:Array(p.ile).fill(0)})),turn:s.tura,bag:{length:s.worek},L:s.l,B:s.b,log:s.logi,last:s.ostatni,mode:s.tryb,lim:s.lim,over:s.status==='koniec'};
-  const my=!S.over&&s.tura===s.ja;shown=my;draw();if(!my)turnMsg();document.title=my?'Twoja kolej! Literki':'Literki';if(old)click();
+  const my=!S.over&&s.tura===s.ja;shown=my;draw();if(!my)turnMsg();document.title=my?'Twoja kolej! Literki':'Literki';if(my&&(!old||!old.net||old.over||old.turn!==s.tura))gong();else if(old)click();
   clearInterval(tick);$('#clock').textContent='';
   if(S.over){if(!old||!old.over)results();return}
   const t0=Date.now()-s.sek*1000,v=s.ver;let sent=0;const f=()=>{if(NET!==n||n.ver!==v)return clearInterval(tick);const e=(Date.now()-t0)/1000;
@@ -471,7 +482,13 @@ $('#lstart').onclick=async()=>{$('#lstart').disabled=true;try{await rpc('sl_star
 $('#lout').onclick=leaveNet;
 $('#copy').onclick=async()=>{const b=$('#copy');try{await navigator.clipboard.writeText($('#link').value);b.textContent='Skopiowano'}catch(e){$('#link').select();b.textContent='Zaznaczono'}setTimeout(()=>b.textContent='Kopiuj link',1800)};
 function bootNet(){const q=(new URLSearchParams(location.search).get('partia')||'').toUpperCase().slice(0,5);let m=null;try{$('#imie').value=localStorage.getItem('slowobranie-imie')||'';m=JSON.parse(localStorage.getItem(MEM))}catch(e){}
-  if(q){$('#kto').value=q;$('#setup').classList.add('inv');$('#lead').textContent='Masz zaproszenie do stołu '+q+'. Wpisz imię i dołącz.'}if(!CFG&&!q){tab='lokal';setup()}if(CFG&&m&&m.token&&(!q||q===m.kod))connect(m)}
+  if(q){$('#kto').value=q;$('#setup').classList.add('inv');$('#lead').textContent='Masz zaproszenie do stołu '+q+'. Wpisz imię i dołącz.'}if(!CFG&&!q){tab='lokal';setup()}if(CFG&&m&&m.token&&(!q||q===m.kod))powrot(m)}
+// świeża gra wraca sama; o starszą (30 minut ciszy) najpierw pytamy, a zakończonej nie otwieramy
+async function powrot(m){let s;const a={p_kod:m.kod,p_token:m.token};
+  try{s=await rpc('sl_stan',{...a,p_ver:0})}catch(e){return e.code==='P0001'?drop():connect(m)}
+  if(NET||S)return;if(s.status==='koniec')return drop();if(s.sek<1800)return connect(m);
+  const in_=s.gracze.filter((p,i)=>i!==s.ja).map(p=>p.n);$('#stt').textContent=`Masz niedokończoną grę${in_.length?' z: '+in_.join(', '):''}.`;$('#stara').hidden=false;
+  $('#stw').onclick=()=>connect(m);$('#stz').onclick=async()=>{const b=$('#stz');b.disabled=true;try{await rpc('sl_zakoncz',a)}catch(e){if(e.net){b.disabled=false;return nerr('Brak połączenia. Spróbuj jeszcze raz.')}}b.disabled=false;drop()}}
 function back(s){S=s;G.extra.clear();(S.extra||[]).forEach(w=>G.extra.add(w));turn()}
 $('#resume').onclick=()=>{try{back(JSON.parse(localStorage.getItem(KEY)))}catch(e){}};
 async function dict(){
