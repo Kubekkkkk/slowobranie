@@ -54,7 +54,7 @@ header button{background:transparent;border-color:#ffffff80;color:#fff}header bu
 #pola input{border:0;border-bottom:3px solid var(--ink);border-radius:0;background:#ffffffb0;font:30px/46px "Patrick Hand",cursive;color:var(--pen);height:56px;padding:2px 8px 6px}
 #pola input.zła{color:var(--red);border-color:var(--red)}
 #pola input:disabled{opacity:.7}
-#start3{display:grid;place-items:center;min-height:300px;text-align:center}#start3 b{font-size:150px;font-weight:800;line-height:1;color:var(--pen)}
+
 .ocena{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 36px}
 .ocena h3{font-size:18px;font-weight:700;padding-bottom:4px;border-bottom:3px solid var(--ink)}
 .w{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;min-height:60px;border-bottom:1px solid #9fb2e0;background:#ffffffb8;padding:4px 0 4px 8px}
@@ -68,6 +68,9 @@ header button{background:transparent;border-color:#ffffff80;color:#fff}header bu
 .wyg{font-size:clamp(34px,6vw,52px);font-weight:800;line-height:1.05;color:var(--pen)}
 .dol{margin-top:24px;display:grid;gap:10px}
 dialog{border:0;border-radius:16px;padding:24px;width:min(540px,calc(100vw - 32px));color:var(--ink);max-height:calc(100dvh - 32px);overflow:auto}dialog::backdrop{background:#0b1a66cc}dialog li{margin-bottom:8px}
+#los{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:var(--bg);color:#fff;pointer-events:none}#los[hidden]{display:none}
+#los p{font-weight:700;font-size:clamp(22px,4vw,32px)}#los>div{--k:min(240px,52vw,44vh);width:var(--k);height:var(--k);overflow:hidden;border-radius:calc(var(--k)*.14);background:var(--hi);color:var(--ink);transform:rotate(-5deg)}
+#los b{display:grid;place-items:center;height:var(--k);font-size:calc(var(--k)*.72);font-weight:800;line-height:1}#los.licz>div{background:none;color:#fff}#los.leci{background:transparent;transition:background .3s}#los.leci p{visibility:hidden}
 @media(max-width:760px){#pola,.ocena{grid-template-columns:minmax(0,1fr)}#lit{width:68px;height:68px;font-size:48px}#czas{font-size:36px}}
 </style>
 <div id="app">
@@ -104,7 +107,8 @@ dialog{border:0;border-radius:16px;padding:24px;width:min(540px,calc(100vw - 32p
 </div></section>
 <section id="gra" hidden>
   <div id="pasek"><div id="lit"></div><div><div id="czas" role="timer"></div><div id="post"></div></div><button class="red" id="stop" style="font-size:20px;min-height:60px">STOP</button></div>
-  <div class="kartka"><div id="start3" hidden></div><form id="pola"></form><p id="info" style="margin-top:18px;font-weight:600" role="status"></p></div>
+  <div id="los" role="status" hidden><p></p><div><div></div></div></div>
+  <div class="kartka"><form id="pola"></form><p id="info" style="margin-top:18px;font-weight:600" role="status"></p></div>
 </section>
 <section id="ocen" class="kartka" hidden></section>
 <section id="kon" class="kartka" hidden></section>
@@ -180,9 +184,25 @@ function postep(p){if(S.status!=='runda')return;$('#post').innerHTML=S.gracze.ma
 function stan(){if(!S||S.status!=='runda')return;const o=odp(),pelne=o.every(x=>x.trim());pola().forEach(i=>i.classList.toggle('zła',!!i.value.trim()&&norm(i.value)[0]!==S.litera.toLowerCase()));
   const st=S.stop!=null;$('#stop').disabled=oddane||!pelne;$('#stop').textContent=oddane?'Oddane':st?'Gotowe':'STOP';
   $('#info').textContent=oddane?'Oddane! Czekamy na resztę.':st?`${S.gracze[S.stop].n} ma wszystko! Dokończ, zanim minie czas.`:pelne?'Masz wszystko. Kliknij STOP!':`Słowa na literę ${S.litera}. STOP odblokuje się, gdy wypełnisz wszystkie pola.`}
+// losowanie: odliczanie, kręcące się litery (KREC ms), wylosowana na środku (STOI ms), potem wskakuje na swoje miejsce nad polami
+const KREC=2000,STOI=1300,LIT='ABCDEFGHIJKLMNOPRSTUWZ',spokojnie=matchMedia('(prefers-reduced-motion:reduce)');let faza='',losT=0;
+function losuj(ms){const L=$('#los'),kl=L.lastElementChild,f=ms>KREC+STOI?'n'+Math.min(3,Math.ceil((ms-KREC-STOI)/1000)):ms>STOI?'krec':'jest',k=S.kod+S.runda+f;clearTimeout(losT);
+  // drobne wahania łącza nie cofają losowania
+  const nr=x=>['n3','n2','n1','krec','jest'].indexOf(x),r=S.kod+S.runda;if(!L.hidden&&faza.startsWith(r)&&nr(f)<nr(faza.slice(r.length)))return;
+  if(f==='krec')losT=setTimeout(zegar,Math.max(20,ms-STOI));else if(f==='jest')losT=setTimeout(zegar,ms+10);
+  if(faza===k&&!L.hidden)return;faza=k;L.hidden=false;L.className=f[0]==='n'?'licz':f;kl.getAnimations().forEach(a=>a.cancel());
+  const t=L.firstElementChild,w=kl.firstElementChild;
+  if(f==='krec'){t.textContent='Losujemy literę';if(spokojnie.matches){w.innerHTML='<b>?</b>';return}
+    let o='';const l=[...Array(26)].map(()=>{let c;do c=LIT[Math.random()*LIT.length|0];while(c===o);return o=c});if(l[25]===S.litera)l[25]=S.litera==='A'?'B':'A';l.push(S.litera);
+    w.innerHTML=l.map(c=>`<b>${c}</b>`).join('');w.setAttribute('aria-hidden','true');const a=w.animate([{transform:'translateY(0)'},{transform:`translateY(${-2600/27}%)`}],{duration:KREC,easing:'cubic-bezier(.15,.6,.25,1)',fill:'forwards'});a.currentTime=KREC+STOI-ms}
+  else{w.getAnimations().forEach(a=>a.cancel());w.removeAttribute('aria-hidden');t.textContent=f==='jest'?'Wylosowana litera':'Litera za';w.innerHTML=`<b>${f==='jest'?S.litera:f[1]}</b>`;
+    if(f==='jest'&&!spokojnie.matches)kl.animate([{transform:'rotate(-5deg) scale(1)'},{transform:'rotate(-5deg) scale(1.22)',offset:.35},{transform:'rotate(-5deg) scale(1)'}],{duration:450,easing:'ease-out'})}}
+function leci(){const L=$('#los'),kl=L.lastElementChild;clearTimeout(losT);if(L.hidden)return;if(L.className!=='jest'||spokojnie.matches){L.hidden=true;return}
+  const a=kl.getBoundingClientRect(),c=$('#lit').getBoundingClientRect(),k=faza;L.className='jest leci';
+  kl.animate([{transform:'rotate(-5deg)'},{transform:`translate(${c.x+c.width/2-a.x-a.width/2}px,${c.y+c.height/2-a.y-a.height/2}px) rotate(-4deg) scale(${$('#lit').offsetWidth/kl.offsetWidth})`}],{duration:380,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'}).finished.then(()=>{if(faza===k)L.hidden=true},()=>{})}
 function zegar(){if(!S||S.status!=='runda')return clearInterval(tick);const t=performance.now(),do1=S.t1-t;
-  if(do1>0){$('#start3').hidden=false;$('#pola').hidden=$('#info').hidden=true;$('#stop').style.visibility='hidden';$('#lit').textContent='?';$('#czas').textContent=`Runda ${S.runda}/${S.rundy}`;$('#start3').innerHTML=`<div><p style="font-weight:600;font-size:20px">Litera za</p><b>${Math.min(3,Math.ceil(do1/1000))}</b></div>`;return}
-  if($('#pola').hidden||$('#lit').textContent==='?'){$('#start3').hidden=true;$('#pola').hidden=$('#info').hidden=false;$('#stop').style.visibility='';$('#lit').textContent=S.litera;document.title=`Litera ${S.litera}!`;if(!oddane){const p=pola().find(i=>!i.value);if(p)p.focus({preventScroll:true})}stan()}
+  if(do1>0&&$('#lit').textContent==='?'){$('#pola').hidden=$('#info').hidden=true;$('#stop').style.visibility='hidden';$('#lit').textContent='?';$('#czas').textContent=`Runda ${S.runda}/${S.rundy}`;losuj(do1);return}
+  if($('#pola').hidden||$('#lit').textContent==='?'){$('#pola').hidden=$('#info').hidden=false;$('#stop').style.visibility='';$('#lit').textContent=S.litera;leci();document.title=`Litera ${S.litera}!`;if(!oddane){const p=pola().find(i=>!i.value);if(p)p.focus({preventScroll:true})}stan()}
   const l=Math.max(0,Math.ceil((S.t2-t)/1000));$('#czas').textContent=`${l/60|0}:${String(l%60).padStart(2,'0')}`;$('#czas').classList.toggle('mało',l<=10);
   if(l<=5&&l>0&&ost5!==l&&!oddane){ost5=l;pik(660)}
   if(S.t2-t<=0&&!oddane){oddaj(false)}}
